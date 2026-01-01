@@ -8,7 +8,7 @@ public class SegmentTree {
     boolean isLazy = false; // lazy propagation is required only when range updation is required
 
     SegmentTree(int[] arr , boolean isLazy) {
-        this.isLazy = true;
+        this.isLazy = isLazy;
         init(arr);
     }
 
@@ -98,22 +98,18 @@ public class SegmentTree {
     }
 
     private int lazyQueryUtil(int idx , int low , int high , int l , int r) {
+        lazyPropagate(idx , low , high);
+
         // CASE-1: No overlap [l,r][low,high] || [low , high][l,r];
-        if(low > r || l > high) {
-            lazyPropagate(idx , low , high);
-            return 0;
-        }
-
+        if(low > r || l > high) return 0;
+        
         // CASE-2: completer overlap -> [l,low,high,r];
-        if(low >= l && high <= r) {
-            lazyPropagate(idx , low , high);
-            return st[idx];
-        }
-
+        if(low >= l && high <= r) return st[idx];
+        
         // CASE-3: partial overlap:
         int mid = low + ((high-low) >> 1);
-        int left = queryUtil(2*idx+1 , low , mid , l , r);
-        int right = queryUtil(2*idx+2 , mid+1 , high , l , r);
+        int left = lazyQueryUtil(2*idx+1 , low , mid , l , r);
+        int right = lazyQueryUtil(2*idx+2 , mid+1 , high , l , r);
         return (left + right);
 
     }
@@ -128,7 +124,7 @@ public class SegmentTree {
         return;
     }
 
-    public void lazyUpdateUtil(int idx , int low , int high , int l  , int r , int val) {
+    private void lazyUpdateUtil(int idx , int low , int high , int l  , int r , int val) {
         lazyPropagate(idx , low , high); // lazy propagation was happening in all the below three cases so do it separately
 
         // CASE-1: No overlap [l,r][low,high] || [low , high][l,r];
@@ -139,8 +135,10 @@ public class SegmentTree {
         // CASE-2: complete overlap -> [l,low,high,r];
         if(low >= l && high <= r) {
             st[idx] += (high-low+1) * val;
-            lazy[2*idx+1] += val;
-            lazy[2*idx+2] += val;
+            if(low != high) {
+                lazy[2*idx+1] += val;
+                lazy[2*idx+2] += val;
+            }
             return;
         }
 
@@ -153,6 +151,7 @@ public class SegmentTree {
     }
 
     private void lazyPropagate(int idx , int low , int high) {
+        if(lazy[idx] == 0) return;
         int children = high-low+1;
         st[idx] += lazy[idx] * children;
         if(low != high) {
@@ -169,7 +168,4 @@ public class SegmentTree {
         }
         System.out.println();
     }
-
-
-
 }
